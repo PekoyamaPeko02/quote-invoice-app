@@ -130,16 +130,18 @@ textarea{resize:vertical;line-height:1.45}
   </details>
 
   <details class="sec" open><summary>ผู้ออกใบ</summary>
-    <label class="f">เลือกข้อมูลที่เคยบันทึก<select id="profSel"></select></label>
-    <label class="f">ชื่อ<input data-k="issuer.name"></label>
+    <label class="f">ชื่อ<input data-k="issuer.name" list="dlProf" autocomplete="off" placeholder="พิมพ์หรือเลือกชื่อที่เคยใช้"></label>
     <label class="f">ที่อยู่<textarea data-k="issuer.addr" rows="2"></textarea></label>
-    <div class="two"><label class="f">โทร<input data-k="issuer.phone" inputmode="tel"></label><label class="f">อีเมล<input data-k="issuer.email" inputmode="email"></label></div>
+    <div class="two"><label class="f">โทร<input data-k="issuer.phone" list="dlPhone" inputmode="tel" autocomplete="off"></label><label class="f">อีเมล<input data-k="issuer.email" list="dlEmail" inputmode="email" autocomplete="off"></label></div>
+    <p class="hint" id="issHint">เลือกชื่อที่เคยใช้ ที่อยู่ โทร อีเมล และบัญชีธนาคารจะเติมให้เอง</p>
+    <div class="row"><button class="btn sm" id="bSaveProf2">บันทึกผู้ออกใบนี้</button><button class="link" data-mgr="profiles" id="mgrP">จัดการรายชื่อผู้ออกใบ</button></div>
   </details>
 
   <details class="sec" open><summary>ลูกค้า</summary>
-    <label class="f">นามลูกค้า<input data-k="customer.name" list="dlCust" id="custName"></label>
+    <label class="f">นามลูกค้า<input data-k="customer.name" list="dlCust" autocomplete="off" placeholder="พิมพ์หรือเลือกลูกค้าเดิม"></label>
     <label class="f">ที่อยู่<textarea data-k="customer.addr" rows="3"></textarea></label>
-    <p class="hint">พิมพ์ชื่อลูกค้าที่เคยบันทึก ที่อยู่จะเติมให้เอง</p>
+    <p class="hint" id="custHint">เลือกลูกค้าเดิม ที่อยู่และชื่องานล่าสุดจะเติมให้เอง ลูกค้าใหม่จะถูกจำไว้เมื่อกดบันทึกเอกสาร</p>
+    <div class="row"><button class="btn sm" id="bSaveCust">บันทึกลูกค้านี้</button><button class="link" data-mgr="customers" id="mgrC">จัดการรายชื่อลูกค้า</button></div>
   </details>
 
   <details class="sec" open><summary>รายการ</summary>
@@ -262,7 +264,7 @@ textarea{resize:vertical;line-height:1.45}
 </style>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlgBox"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<datalist id="dlJobs"></datalist><datalist id="dlCust"></datalist><datalist id="dlItems"></datalist><datalist id="dlRows"></datalist><datalist id="dlDisc"></datalist><datalist id="dlBank"></datalist><datalist id="dlPayM"></datalist><datalist id="dlHead"></datalist>
+<datalist id="dlJobs"></datalist><datalist id="dlCust"></datalist><datalist id="dlItems"></datalist><datalist id="dlRows"></datalist><datalist id="dlDisc"></datalist><datalist id="dlBank"></datalist><datalist id="dlPayM"></datalist><datalist id="dlHead"></datalist><datalist id="dlProf"></datalist><datalist id="dlPhone"></datalist><datalist id="dlEmail"></datalist>
 
 <script>
 {
@@ -385,23 +387,22 @@ function renderGroups(){$('#groups').innerHTML=D.groups.map((g,i)=>`<div class="
 function lists(){const o=a=>[...new Set(a.filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
   $('#dlJobs').innerHTML=o(S.jobs);$('#dlCust').innerHTML=o(S.customers.map(c=>c.name));$('#dlItems').innerHTML=o(S.items.map(i=>i.title));
   $('#dlRows').innerHTML=o(S.rowLabels);$('#dlDisc').innerHTML=o(S.discLabels);$('#dlBank').innerHTML=o(S.banks);$('#dlPayM').innerHTML=o(S.payMethods);$('#dlHead').innerHTML=o(S.heads);
-  $('#profSel').innerHTML='<option value="">— เลือก —</option>'+S.profiles.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');
+  $('#dlProf').innerHTML=o(S.profiles.map(p=>p.name));$('#dlPhone').innerHTML=o(S.profiles.map(p=>p.phone));$('#dlEmail').innerHTML=o(S.profiles.map(p=>p.email));
+  $('#mgrP').textContent=`จัดการรายชื่อผู้ออกใบ (${S.profiles.length})`;$('#mgrC').textContent=`จัดการรายชื่อลูกค้า (${S.customers.length})`;
   $('#libSel').innerHTML='<option value="">+ เพิ่มจากคลังรายการ</option>'+S.items.map((it,i)=>`<option value="${i}">${esc(it.title)}</option>`).join('')}
 function touch(){dirty=true;D.updatedAt=Date.now();saveLocal();schedule();setStat()}
 function setStat(){$('#stat').textContent=(dirty?'ยังไม่ได้บันทึก · ':'')+(SB?(cloudOK?'บันทึกบนเซิร์ฟเวอร์':'ออฟไลน์ · เก็บในเครื่อง'):'โหมดทดลอง · เก็บในเบราว์เซอร์นี้')}
 
 $('#ed').addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.k){let v=t.value;setP(D,t.dataset.k,v);if(t.dataset.k==='font'||t.dataset.k==='dateFmt'){S[t.dataset.k]=v;saveSettings()}touch();return}
+  if(t.dataset.k){let v=t.value;setP(D,t.dataset.k,v);autoFill(t.dataset.k,v);if(t.dataset.k==='font'||t.dataset.k==='dateFmt'){S[t.dataset.k]=v;saveSettings()}touch();return}
   const gc=t.closest('.gc');if(!gc)return;const g=D.groups[+gc.dataset.g];
   if(t.dataset.gf){g[t.dataset.gf]=t.type==='checkbox'?t.checked:t.value;if(t.type==='checkbox')gc.classList.toggle('off',!t.checked)}
   else if(t.dataset.rf){g.rows[+t.closest('.rw').dataset.r][t.dataset.rf]=t.value}
   gc.querySelector('.net').textContent='รวม '+fmt(groupSum(g));touch()});
 $('#ed').addEventListener('change',e=>{const t=e.target;
-  if(t.id==='custName'){const c=S.customers.find(c=>c.name===t.value);if(c){D.customer.addr=c.addr;$('[data-k="customer.addr"]').value=c.addr;touch()}}
   if(t.dataset.k==='job'||t.dataset.k==='customer.name')return;
   if(t.dataset.gf==='title'){const gi=+t.closest('.gc').dataset.g,g=D.groups[gi],it=S.items.find(x=>x.title===t.value);
     if(it&&!has(g.bullets)&&!g.rows.length&&!has(g.price)){D.groups[gi]={on:true,...JSON.parse(JSON.stringify(it))};renderGroups();touch()}}
-  if(t.id==='profSel'&&t.value!==''){const p=S.profiles[+t.value];Object.assign(D.issuer,{name:p.name,addr:p.addr,phone:p.phone,email:p.email});Object.assign(D.pay,{bank:p.bank,accName:p.accName,accNo:p.accNo});fillForm();touch();t.value=''}
   if(t.id==='libSel'&&t.value!==''){D.groups.push({on:true,...JSON.parse(JSON.stringify(S.items[+t.value]))});renderGroups();touch();t.value='';toast('เพิ่มจากคลังแล้ว')}
   if(t.id==='fImport'&&t.files[0]){t.files[0].text().then(tx=>{try{const j=JSON.parse(tx);if(j.S)S=Object.assign(S,j.S);if(Array.isArray(j.DOCS)){for(const x of j.DOCS){const i=DOCS.findIndex(y=>y.id===x.id);if(i<0)DOCS.push(x);else if((x.updatedAt||0)>(DOCS[i].updatedAt||0))DOCS[i]=x}}
     lists();saveLocal();saveSettings();pushAll();toast('นำเข้าข้อมูลแล้ว')}catch(err){toast('ไฟล์ไม่ถูกต้อง')}});t.value=''}});
@@ -432,13 +433,41 @@ function convert(t){saveDoc(true);const n=JSON.parse(JSON.stringify(D));Object.a
 
 /* ---------- save / docs / autofill learning ---------- */
 const uniqPush=(arr,v,max=200)=>{v=String(v||'').trim();if(!v)return;const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);arr.unshift(v);arr.length=Math.min(arr.length,max)};
-function learn(){const c=D.customer;if(has(c.name)){const i=S.customers.findIndex(x=>x.name===c.name.trim());const v={name:c.name.trim(),addr:c.addr};if(i>=0)S.customers.splice(i,1);S.customers.unshift(v)}
+function learn(){const c=D.customer;if(has(c.name)){const i=S.customers.findIndex(x=>x.name===c.name.trim());const v={name:c.name.trim(),addr:c.addr,job:D.job||S.customers[i]?.job||''};if(i>=0)S.customers.splice(i,1);S.customers.unshift(v)}
   uniqPush(S.jobs,D.job);uniqPush(S.discLabels,D.discount.label);uniqPush(S.banks,D.pay.bank);uniqPush(S.payMethods,D.payMethod);uniqPush(S.heads,D.qtyHead);
   for(const g of D.groups)for(const r of g.rows)uniqPush(S.rowLabels,r.label,300);
   if(has(D.issuer.name)&&!S.profiles.some(p=>p.name===D.issuer.name.trim()))saveProfile(true);lists()}
 function saveProfile(silent){const p={name:D.issuer.name.trim(),addr:D.issuer.addr,phone:D.issuer.phone,email:D.issuer.email,bank:D.pay.bank,accName:D.pay.accName,accNo:D.pay.accNo};
   if(!p.name){toast('ใส่ชื่อผู้ออกใบก่อน');return}const i=S.profiles.findIndex(x=>x.name===p.name);if(i>=0)S.profiles.splice(i,1);S.profiles.unshift(p);lists();saveSettings();if(!silent)toast('บันทึกข้อมูลผู้ออกใบแล้ว')}
-$('#bSaveProf').onclick=()=>saveProfile(false);
+$('#bSaveProf').onclick=$('#bSaveProf2').onclick=()=>saveProfile(false);
+/* ---------- autofill: same issuer / same customer ---------- */
+const norm=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase();
+function fillFields(){$$('[data-k]').forEach(el=>{if(el!==document.activeElement)el.value=getP(D,el.dataset.k)??''})}
+function autoFill(k,v){
+  if(k==='issuer.name'||k==='issuer.phone'||k==='issuer.email'){const f=k.split('.')[1];const p=S.profiles.find(x=>has(x[f])&&norm(x[f])===norm(v));
+    if(p&&!(norm(D.issuer.name)===norm(p.name)&&D.issuer.addr===p.addr&&D.issuer.phone===p.phone&&D.issuer.email===p.email)){
+      Object.assign(D.issuer,{name:p.name,addr:p.addr||'',phone:p.phone||'',email:p.email||''});if(has(p.bank)||has(p.accNo))Object.assign(D.pay,{bank:p.bank||'',accName:p.accName||'',accNo:p.accNo||''});
+      fillFields();flash('#issHint','เติมข้อมูลของ '+p.name+' แล้ว (ที่อยู่ โทร อีเมล บัญชี)')}}
+  if(k==='customer.name'){const c=S.customers.find(x=>norm(x.name)===norm(v));
+    if(c){let msg=[];if(D.customer.addr!==c.addr){D.customer.addr=c.addr||'';msg.push('ที่อยู่')}if(has(c.job)&&!has(D.job)){D.job=c.job;autoCust.job=c.job;msg.push('ชื่องาน')}
+      autoCust.addr=D.customer.addr;if(msg.length){fillFields();flash('#custHint','ลูกค้าเดิม: เติม'+msg.join(' และ ')+'ให้แล้ว')}}
+    else if(autoCust.addr!==null){/* typed past a saved name: undo what we filled, keep anything edited */
+      if(D.customer.addr===autoCust.addr)D.customer.addr='';if(autoCust.job&&D.job===autoCust.job)D.job='';autoCust={addr:null,job:''};fillFields()}}}
+let autoCust={addr:null,job:''};
+function flash(sel,t){const el=$(sel);if(!el.dataset.o)el.dataset.o=el.textContent;el.textContent=t;el.style.color='var(--acc)';clearTimeout(el._t);el._t=setTimeout(()=>{el.textContent=el.dataset.o;el.style.color=''},3500)}
+function saveCustomer(silent){const c=D.customer;if(!has(c.name)){toast('ใส่ชื่อลูกค้าก่อน');return}const i=S.customers.findIndex(x=>norm(x.name)===norm(c.name));
+  const v={name:c.name.trim(),addr:c.addr,job:D.job||(i>=0?S.customers[i].job:'')};if(i>=0)S.customers.splice(i,1);S.customers.unshift(v);lists();saveSettings();if(!silent)toast('บันทึกลูกค้า '+v.name+' แล้ว')}
+$('#bSaveCust').onclick=()=>saveCustomer(false);
+function openMgr(kind){const isP=kind==='profiles';const draw=()=>{const L=S[kind];
+  $('#mgrList').innerHTML=L.length?L.map((x,i)=>`<div class="it"><div>${esc(x.name)}<div class="meta pre">${esc([x.addr,isP?[x.phone,x.email].filter(Boolean).join(' · '):x.job].filter(Boolean).join('\n'))}</div></div>
+    <div class="acts"><button class="btn sm" data-i="${i}" data-a="use">ใช้</button><button class="btn sm" data-i="${i}" data-a="del">ลบ</button></div></div>`).join(''):'<div class="empty">ยังไม่มีรายชื่อ</div>'};
+  $('#dlgBox').innerHTML=`<h2>${isP?'รายชื่อผู้ออกใบ':'รายชื่อลูกค้า'}</h2><p class="hint">${isP?'แก้ข้อมูลได้โดยเลือก "ใช้" แล้วแก้ในฟอร์ม จากนั้นกด "บันทึกผู้ออกใบนี้"':'แก้ข้อมูลได้โดยเลือก "ใช้" แล้วแก้ในฟอร์ม จากนั้นกด "บันทึกลูกค้านี้"'}</p><div id="mgrList"></div><div class="row" style="justify-content:flex-end"><button class="btn" id="dClose">ปิด</button></div>`;
+  draw();$('#dClose').onclick=closeDlg;
+  $('#mgrList').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=+b.dataset.i,x=S[kind][i];
+    if(b.dataset.a==='use'){if(isP){D.issuer.name='';autoFill('issuer.name',x.name)}else{D.customer.name=x.name;D.customer.addr='';autoFill('customer.name',x.name)}fillFields();touch();closeDlg()}
+    else if(b.dataset.sure){S[kind].splice(i,1);lists();saveSettings();draw()}else{b.dataset.sure=1;b.textContent='ยืนยันลบ';b.style.color='#b5443a'}};
+  $('#dlg').classList.add('on')}
+$('#ed').addEventListener('click',e=>{const m=e.target.closest('[data-mgr]');if(m){e.stopPropagation();openMgr(m.dataset.mgr)}},true);
 function saveDoc(quiet){D.updatedAt=Date.now();D.saved=true;D.sample=false;learn();const c=JSON.parse(JSON.stringify(D));const i=DOCS.findIndex(x=>x.id===D.id);if(i<0)DOCS.unshift(c);else DOCS[i]=c;
   dirty=false;saveLocal();saveSettings();pushDoc(c);setStat();if(!quiet)toast('บันทึกแล้ว')}
 $('#bSave').onclick=()=>saveDoc();
