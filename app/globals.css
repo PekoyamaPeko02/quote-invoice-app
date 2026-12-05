@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@import "./paper.css";
+
+/* Warm paper-desk palette; --brand comes from the business colour (set at runtime). */
+:root {
+  --brand: #b87a56;
+  --brand-ink: #ffffff;
+  --background: #f6f3ef;
+  --foreground: #231e1b;
+  --card: #ffffff;
+  --muted: #f1ece6;
+  --muted-foreground: #736a63;
+  --border: #e6dfd7;
+  --border-strong: #cfc5ba;
+  --danger: #c2413a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--brand-ink);
+  --color-danger: var(--danger);
+  --font-sans: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, sans-serif;
+  --font-display: "Prompt", "IBM Plex Sans Thai", sans-serif;
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+  input[type="date"] { min-height: 2.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
